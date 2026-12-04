@@ -1,0 +1,43 @@
+! Run 2b: SOC. Fully-relativistic (FR) norm-conserving pseudopotentials.
+! Everything except the SOC flags and the pseudopotential files MUST be identical to the SOC deck.
+&control
+  calculation = 'scf'
+  prefix      = 'BaMg2Bi2_soc_nc'
+  outdir      = './out_soc_nc_BaMg2Bi2'
+  pseudo_dir  = './pseudo_nc'
+  verbosity   = 'high'
+  wf_collect  = .true.
+/
+&system
+  ibrav = 4                 ! hexagonal / trigonal cell (P-3m1)
+  A     = 4.90579           ! Angstrom, from JARVIS JVASP-4053
+  C     = 8.29268
+  nat   = 5
+  ntyp  = 3
+  ecutwfc = 70.0            ! Ry, plane-wave cutoff  -- MUST match SOC run
+  ecutrho = 280.0           ! Ry, density cutoff     -- MUST match SOC run
+  nbnd    = 96              ! 60 electrons -> 60 filled spinor states, plus margin
+  noncolin = .true.          ! spinor wavefunctions
+  lspinorb = .true.          ! spin-orbit coupling ON
+  nosym = .true.            ! same full k-grid and G-vector list as the SOC run
+  noinv = .true.
+  occupations = 'smearing'
+  smearing    = 'mp'
+  degauss     = 0.01
+/
+&electrons
+  conv_thr    = 1.0d-9
+  mixing_beta = 0.4
+/
+ATOMIC_SPECIES
+Ba 137.327 Ba_FR.upf
+Mg  24.305 Mg_FR.upf
+Bi 208.980 Bi_FR.upf
+ATOMIC_POSITIONS crystal
+Ba 0.0000000000 0.0000000000 0.0000000000
+Bi 0.3333333333 0.6666666667 0.2632000000
+Bi 0.6666666667 0.3333333333 0.7368000000
+Mg 0.6666666667 0.3333333333 0.3764500000
+Mg 0.3333333333 0.6666666667 0.6235500000
+K_POINTS automatic
+6 6 4 0 0 0

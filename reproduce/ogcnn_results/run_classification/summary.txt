@@ -1,0 +1,5 @@
+run: /home/bread_boii/qe/ogcnn/run_cls  task: classification  test set size: 1139
+epochs run: 100   best validation AUC: 0.8070 (epoch 19)
+ROC AUC = 0.791   accuracy = 0.721   precision = 0.656   recall = 0.648
+confusion [[TN FP][FN TP]] = [[523, 156], [162, 298]]   positives in test: 460/1139
+Choudhary 2021 (CFID + gradient boosting) reference: ROC AUC 0.81 at threshold 0.5

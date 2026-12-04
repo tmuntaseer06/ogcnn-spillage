@@ -1,0 +1,25 @@
+materials predicted by both models: 36379
+ours vs Sepehr: Pearson r 0.487, Spearman rho 0.512, mean |difference| 0.285
+mean prediction: ours 0.397, Sepehr 0.256
+predicted > 0.5: ours 10132, Sepehr 5586, both 3708
+vs DFT, in our test split (fair for our model) (n=710): MAE ours 0.403, Sepehr 0.382; Pearson ours 0.460, Sepehr 0.492; mean DFT 0.581
+vs DFT, all with a JARVIS DFT spillage (n=7163): MAE ours 0.214, Sepehr 0.399; Pearson ours 0.854, Sepehr 0.513; mean DFT 0.604
+our 44 candidates: 44 found in Sepehr's file; his mean 0.986; > 0.5 in his model: 34; ours mean 1.048
+     mp-989590 Ca6Sn2NF       ours 1.705  Sepehr 1.075
+      mp-31105 RbBi           ours 1.641  Sepehr 1.416
+     mp-677596 Sn(BiTe2)2     ours 1.613  Sepehr 2.140
+      mp-31104 KBi            ours 1.567  Sepehr 1.819
+     mp-580161 Na3InBi2       ours 1.531  Sepehr 1.522
+     mp-541771 Bi4RuI2        ours 1.472  Sepehr 1.687
+     mp-582108 Sr21(Cd2Bi9)2  ours 1.454  Sepehr 2.314
+      mp-31235 BaNaBi         ours 1.362  Sepehr 1.513
+     mp-556433 Rb5Tl3O        ours 1.318  Sepehr 0.203
+     mp-569018 Mg3Bi2         ours 1.305  Sepehr 1.553
+     mp-680539 K11(In2Bi3)3   ours 1.298  Sepehr 1.423
+      mp-29619 Sr2Bi          ours 1.273  Sepehr 1.828
+   check mp-29209 BaMg2Bi2: DFT 2.075, ours 1.979, Sepehr 2.320
+   check mp-569018 Mg3Bi2: DFT -, ours 1.305, Sepehr 1.553
+   check mp-31235 BaNaBi: DFT -, ours 1.362, Sepehr 1.513
+   check mp-31105 RbBi: DFT -, ours 1.641, Sepehr 1.416
+   check mp-541771 Bi4RuI2: DFT -, ours 1.472, Sepehr 1.687
+   check mp-675543 Bi2PbSe4: DFT -, ours 1.244, Sepehr 1.732

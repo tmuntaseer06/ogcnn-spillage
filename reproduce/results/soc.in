@@ -1,0 +1,40 @@
+&control
+  calculation = 'scf'
+  prefix      = 'soc'
+  outdir      = './out_soc'
+  pseudo_dir  = './pseudo_nc'
+  verbosity   = 'high'
+/
+&system
+  ibrav = 4
+  A     = 4.90579
+  C     = 8.29268
+  nat   = 5
+  ntyp  = 3
+  ecutwfc = 70.0
+  ecutrho = 280.0
+  nbnd    = 96
+  noncolin = .true.
+  lspinorb = .true.
+  nosym = .true.
+  noinv = .true.
+  occupations = 'smearing'
+  smearing    = 'mp'
+  degauss     = 0.01
+/
+&electrons
+  conv_thr    = 1.0d-9
+  mixing_beta = 0.4
+/
+ATOMIC_SPECIES
+Ba 137.327 Ba_FR.upf
+Mg  24.305 Mg_FR.upf
+Bi 208.980 Bi_FR.upf
+ATOMIC_POSITIONS crystal
+Ba 0.0000000000 0.0000000000 0.0000000000
+Bi 0.3333333333 0.6666666667 0.2632000000
+Bi 0.6666666667 0.3333333333 0.7368000000
+Mg 0.6666666667 0.3333333333 0.3764500000
+Mg 0.3333333333 0.6666666667 0.6235500000
+K_POINTS automatic
+6 6 4 0 0 0

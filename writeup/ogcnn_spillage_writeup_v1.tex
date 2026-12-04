@@ -1,0 +1,513 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\setlist{itemsep=2pt,topsep=4pt}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,
+  framerule=0.3pt,rulecolor=\color{gray!60},backgroundcolor=\color{gray!6},
+  keywordstyle=\color{blue!60!black},commentstyle=\color{green!40!black},
+  stringstyle=\color{red!50!black},breaklines=true,captionpos=t,
+  xleftmargin=2pt,xrightmargin=2pt,aboveskip=8pt,belowskip=6pt}
+
+\title{\textbf{From 36,383 Structures to a Short List:}\\
+How We Predict the Spin--Orbit Spillage with OGCNN}
+\author{Tanveer Muntaseer}
+\date{2026-10\\[6pt]\small Trained on 11,376 JARVIS spillages and applied to a Materials Project list, on a laptop}
+
+\begin{document}
+\emergencystretch=3em
+\maketitle
+
+\begin{abstract}
+\noindent
+Computing the spin--orbit spillage of one material with DFT takes two self-consistent
+calculations and a post-processing step; on a laptop this was about 20 minutes for
+BaMg$_2$Bi$_2$ \cite{nguyen}. That is fine for one material and impossible for tens of
+thousands. This note explains how we trained the Orbital Graph Convolutional Neural Network
+(OGCNN) \cite{ogcnn} to predict the spillage directly from a crystal structure, and then used it
+on a list of 36,383 Materials Project structures. The training data are the 11,376 materials
+in JARVIS-DFT \cite{jarvis} that have a published spillage. On 1,139 materials the model never
+saw, the regression error (MAE) is 0.41 and the classifier's ROC AUC is 0.79, close to
+published graph networks on the same target. BaMg$_2$Bi$_2$, held out of training completely,
+is predicted at 1.98 against 2.075 from DFT. We built the 36,383 input structures automatically
+(half from JARVIS, half through the Materials Project API), output a predicted spillage,
+a probability and the DFT band gap for each, flagged predictions the model cannot be trusted
+on, and arrived at 44 candidates. We compare the predictions with an earlier OGCNN run on the
+same list. A glossary is at the end.
+\end{abstract}
+
+\section{The 30-second picture}
+The spillage $\eta$ \cite{spillage} measures how much the filled electronic states of a material
+change when spin--orbit coupling (SOC) is switched on. A large spillage signals a band
+inversion and therefore a candidate topological material. JARVIS computed it for about
+11,000 materials \cite{choudhary2019}; Lucas's note \cite{nguyen} reproduced one of those numbers
+(2.094 vs 2.075 for BaMg$_2$Bi$_2$) with Quantum ESPRESSO.
+
+A graph neural network can learn the map ``crystal structure $\to$ spillage'' from those
+11,000 examples and then apply it to any new structure in a fraction of a second. OGCNN is
+such a network: it turns a crystal into a graph (atoms are nodes, neighbours are edges),
+describes every atom by its chemistry and by its orbital environment, and outputs one
+number. It is not a replacement for DFT. It is a filter that tells us which few materials
+out of tens of thousands are worth a DFT calculation.
+
+\section{The pipeline at a glance}
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners=2pt,align=center,font=\small,minimum height=1.05cm,text width=3.3cm,fill=#1},
+  box/.default=white, arr/.style={-{Stealth[length=2.2mm]},thick}]
+\node[box=blue!8] (j) {\textbf{1. JARVIS dft\_3d}\\11,376 materials\\with a DFT spillage};
+\node[box=blue!8,right=0.55cm of j] (d) {\textbf{2. Dataset}\\CIF files, labels,\\atom\_init.json};
+\node[box=orange!12,right=0.55cm of d] (f) {\textbf{3. Features}\\data.py, computed\\once and cached};
+\node[box=green!12,below=0.75cm of f] (t) {\textbf{4. Train}\\main.py: regression\\and classification};
+\node[box=blue!8,below=0.75cm of j] (p) {\textbf{5. Paul's list}\\36,383 Materials\\Project IDs};
+\node[box=blue!8,right=0.55cm of p] (s) {\textbf{6. Structures}\\18,354 from JARVIS\\18,025 from MP API};
+\node[box=orange!12,below=0.75cm of s] (f2) {\textbf{7. Features}\\same data.py code};
+\node[box=green!12,right=0.55cm of f2] (pr) {\textbf{8. Predict}\\spillage, probability,\\+ DFT band gap};
+\node[box=red!8,below=0.75cm of f2] (fl) {\textbf{9. Flags}\\gap window, heavy\\element, f-electrons};
+\node[box=red!8,right=0.55cm of fl] (c) {\textbf{10. Short list}\\44 candidates};
+\draw[arr] (j)--(d); \draw[arr] (d)--(f); \draw[arr] (f)--(t);
+\draw[arr] (p)--(s); \draw[arr] (s)--(f2); \draw[arr] (f2)--(pr); \draw[arr] (t)--(pr);
+\draw[arr] (pr.south) |- ++(0,-0.3) -| (fl.north); \draw[arr] (fl)--(c);
+\end{tikzpicture}
+\end{center}
+The top row builds the model once (about an hour of GPU time). The bottom rows apply it.
+Orange boxes are the expensive step in both: computing the features of each structure
+(Section~3). The training itself is cheap in comparison.
+
+\section{What OGCNN sees: the inputs}
+OGCNN reads a folder containing three kinds of file, the same layout as CGCNN \cite{cgcnn}:
+\begin{itemize}
+\item one \code{<id>.cif} per material (the crystal structure only: cell and atom positions);
+\item \code{id_prop.csv}, one line per material: \code{id, target value};
+\item \code{atom_init.json}, a fixed table of element properties.
+\end{itemize}
+From each CIF, \code{ogcnn/data.py} builds three blocks of numbers.
+
+\paragraph{92 atomic features per atom.}
+These come from \code{atom_init.json}, not from the CIF. The file stores, for each of 100
+elements, a vector of 92 zeros and ones. It does not store the property values: each of nine
+properties is divided into ranges (bins) and the element gets a 1 in the bin its value falls
+into \cite{cgcnn}. That is why a JSON viewer only shows 0s and 1s. Decoding it needs the bin
+layout, which we recovered and checked against pymatgen's element data:
+\begin{center}\small
+\begin{tabular}{lrl}
+\toprule
+property & bins & range \\
+\midrule
+group number & 19 & bin 0 = lanthanides/actinides, then groups 1--18\\
+period & 7 & 1--7\\
+electronegativity & 10 & 0.5--4.0\\
+covalent radius & 10 & 25--250 pm\\
+valence electrons & 12 & 1--12\\
+first ionization energy & 10 & $\ln$(eV) from 1.3 to 3.3\\
+electron affinity & 10 & $-3.0$ to 3.7 eV\\
+block & 4 & s, p, d, f\\
+atomic volume & 10 & $\ln$(cm$^3$/mol) from 1.5 to 4.3\\
+\midrule
+total & 92 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+Group, period and block match pymatgen for all 100 elements; a few electronegativities sit one
+bin away because CGCNN used an older table of values. Two consequences matter later. First,
+nothing in these 92 numbers describes relativity or SOC directly. Second, the bins are coarse:
+Pb and Bi differ only in group and valence-electron count.
+
+In \code{main.py} the line
+\begin{lstlisting}[language=Python]
+orig_atom_fea_len = structures[0][0].shape[-1]     # 92 features per atom
+\end{lstlisting}
+does not read these features. \code{structures[0][0]} is the table of atomic features of the
+first material (one row per atom, one column per feature) that \code{data.py} has already
+built; \code{.shape[-1]} is simply its number of columns, 92, used to size the first layer of
+the network. Adding a column to \code{atom_init.json} would therefore be picked up
+automatically.
+
+\paragraph{Orbital field matrix (OFM), 1,056 numbers per atom.}
+This is what OGCNN adds to CGCNN \cite{ogcnn,ofm}. Each element's valence electron configuration
+is written as 32 slots ($s^1$, $s^2$, $p^1\dots p^6$, $d^1\dots d^{10}$, $f^1\dots f^{14}$). For every atom, its
+neighbours are found with a Voronoi construction and their slots are combined, weighted by the
+solid angle each neighbour subtends and by distance, into a $32\times33$ matrix: which orbitals
+of this atom sit next to which orbitals of its neighbours.
+
+\paragraph{Neighbour features, 41 per bond.}
+For each atom, its 12 nearest neighbours within 8~\AA, with the distance expanded in 41
+Gaussian functions.
+
+\paragraph{The network.}
+The 92 atomic and 1,056 orbital numbers are joined (1,148 per atom) and compressed through two
+layers (768, then 1,536 numbers), passed through three graph convolutions that mix each atom
+with its neighbours, averaged over all atoms of the crystal, and sent to a final layer that
+outputs one number (regression) or two probabilities (classification). We used the published
+sizes unchanged.
+
+\section{Training data from JARVIS}
+JARVIS-DFT \cite{jarvis} is free (public domain, NIST) and is downloaded with one command of the
+\code{jarvis-tools} package. Of its 93,902 entries, 11,377 have a spin--orbit spillage. Our
+script \code{make_ogcnn_dataset.py} writes a CIF for each, the label file and the atom table.
+It takes 7 seconds; nothing is done by hand.
+
+We removed BaMg$_2$Bi$_2$ (JVASP-4053) so it could serve as a blind test, leaving 11,376.
+Figure~\ref{fig:hist} shows the labels. Most materials have small spillage; 4,705 (41\%) are
+above 0.5, the threshold we use for ``likely topological''. About 80\% of them are metals
+(DFT gap of zero), which matters in Section~8.
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.62\textwidth]{figures/training_histogram.png}
+\caption{Spillage of the 11,376 training materials. Values cluster near whole numbers because
+the spillage roughly counts inverted bands.}
+\label{fig:hist}
+\end{figure}
+
+The data are split at random into 9,100 training, 1,137 validation and 1,139 test materials.
+The model learns from the first group, the validation group decides which epoch to keep, and
+the test group is only used at the end to measure the error.
+
+\section{Changes to the OGCNN code}
+We used the published code (github.com/RishikeshMagar/OGCNN, branch
+Orbital-Graph-Convolutional-Neural-Network, commit \code{cc6efb8}). None of our changes
+alter the model or the features; they make it run faster, run at all on current software, and
+give reproducible numbers. The full diff is 22 added and 9 removed lines.
+
+\begin{enumerate}
+\item \textbf{Feature cache} (\code{data.py}). The original computes the features of every
+structure during the first epoch, on one CPU core, and keeps them only in memory, so every new
+training run and every prediction computes them again. We save them to disk the first time
+(\code{_feature_cache/<id>.pt}) and load them afterwards.
+\item \textbf{Oxidation-state labels} (\code{data.py}). Materials Project CIFs label some atoms
+as ions, e.g.\ \code{Ti4+}. The OFM code looked elements up by that label and crashed. We look
+them up by element symbol instead:
+\begin{lstlisting}[language=Python]
+EP = str(crystal[i].specie)          # before: 'Ti4+' -> KeyError
+EP = crystal[i].specie.symbol        # after:  'Ti'
+\end{lstlisting}
+\item \textbf{Fixed random seed} (\code{main.py}), so the train/validation/test split and the
+starting weights are the same in every run, and runs can be compared.
+\item \textbf{Current PyTorch} (\code{main.py}, \code{predict.py}). Loading a saved model now
+needs \code{weights_only=False}.
+\end{enumerate}
+Two new scripts sit next to the original ones. \code{precompute_features.py} runs the
+\code{data.py} feature step for a whole folder in parallel (12 processes) and fills the cache
+before training or prediction. \code{predict_dir.py} loads a trained model and predicts a
+folder of CIFs and writes one prediction per structure; we use it instead of \code{predict.py},
+which scores its predictions against the (unknown) target column and crashes when the folder
+holds a single structure.
+
+\section{Training and results}
+Both models use the published settings: SGD with learning rate $5\times10^{-4}$ and momentum
+0.9, batch size 32, 100 epochs. On the laptop GPU one epoch takes about 35 seconds, so each
+run is about an hour. The kept model is the epoch with the best validation score.
+
+\subsection{Regression: predicting the number}
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+test set, 1,139 materials & this work & reference (same JARVIS target)\\
+\midrule
+MAE & \textbf{0.407} & ALIGNN 0.35, CGCNN 0.40, CFID 0.39 \cite{alignn}\\
+predict-the-mean baseline (MAD) & 0.498 & 0.52 \cite{alignn}\\
+RMSE & 0.604 & \\
+Pearson $r$ / Spearman $\rho$ & 0.47 / 0.54 & \\
+BaMg$_2$Bi$_2$, held out (DFT 2.075) & 1.98 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.43\textwidth]{figures/pred_vs_actual.png}\hfill
+\includegraphics[width=0.52\textwidth]{figures/learning_curve_reg.png}
+\caption{Left: predicted against DFT spillage for the test set. Right: validation MAE per
+epoch.}
+\label{fig:reg}
+\end{figure}
+
+Reading Figure~\ref{fig:reg}: the model separates small from large spillage, but it predicts
+smooth values while the DFT values sit near 0, 1, 2 and 3, and it underestimates the rare large
+values. The validation error stops improving after about 10 epochs and then fluctuates.
+Lowering the learning rate at epochs 25 and 60 made training smoother but did not lower the
+best validation error (0.367 vs 0.364). The test MAE moves between 0.39 and 0.41 depending on
+which epoch is kept, so differences smaller than that between models are noise.
+
+\subsection{Classification: likely topological or not}
+The same network can instead output the probability that the spillage is above 0.5.
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+test set, 1,139 materials (460 above 0.5) & this work & reference\\
+\midrule
+ROC AUC & \textbf{0.791} & $\approx$0.81 \cite{choudhary2021}\\
+accuracy / precision / recall (at $P>0.5$) & 0.72 / 0.66 / 0.65 & \\
+BaMg$_2$Bi$_2$, held out & $P = 0.99$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.40\textwidth]{figures/roc.png}
+\caption{ROC curve of the classifier. An AUC of 0.79 means a random topological material is
+ranked above a random trivial one 79\% of the time.}
+\end{figure}
+
+Thresholding the regression output at 0.5 gives an AUC of 0.77, so the dedicated classifier is
+only slightly better. We use both and require them to agree (Section~8).
+
+\section{Getting 36,383 structures}
+The list of 36,383 Materials Project IDs (a subset of the 46,744 IDs used by CGCNN) contains IDs
+only, so the structures have to be fetched. We do it in two parts, both automatic.
+
+\paragraph{From JARVIS (\code{build_mp_set.py}).}
+JARVIS stores the Materials Project ID each entry came from. 18,354 IDs on the list match a
+JARVIS entry, and the CIF is written from the JARVIS structure. No account is needed. 7,163 of
+these already have a DFT spillage, most of them in our training data.
+
+\paragraph{From the Materials Project API (\code{download_mp.py}).}
+The other 18,029 IDs are downloaded from the Materials Project \cite{mp} with the official \code{mp-api} client and a free API key,
+in batches of 200:
+\begin{lstlisting}[language=Python]
+with MPRester(key) as mpr:
+    for chunk in chunks(todo, 200):
+        for d in mpr.materials.summary.search(material_ids=chunk,
+                fields=["material_id", "structure", "formula_pretty", "band_gap"]):
+            d.structure.to(filename=f"{d.material_id}.cif")
+\end{lstlisting}
+IDs that are no longer current are retried as old calculation IDs and as deprecated materials.
+Result: 18,007 found directly, 18 as deprecated materials, 4 not found anywhere. The download
+took about 3 minutes.
+
+\begin{center}\small
+\begin{tabular}{lr}
+\toprule
+step & time on the laptop\\
+\midrule
+API download, 18,025 structures & 3 min\\
+features, 18,354 JARVIS structures (10.6 atoms on average) & 17 min\\
+features, 18,025 MP structures (39 atoms on average) & 55 min\\
+prediction, both models, all 36,379 & about 2 h (on the CPU; see Section 10)\\
+\bottomrule
+\end{tabular}
+\end{center}
+Feature time grows with the number of atoms (one Voronoi construction per atom), which is why
+the MP half took three times longer.
+
+\section{Predictions and flags}
+For every structure we output, in \code{predictions.csv}: the predicted spillage, the
+classifier probability, the DFT band gap (JARVIS OptB88vdW where available, otherwise the
+Materials Project PBE gap; the gap is looked up, not predicted), the DFT spillage if JARVIS has
+one, and whether the material was in our training data.
+
+\paragraph{Sanity check.} The 710 list materials that were in our test split give MAE 0.403,
+the same as the test set. BaMg$_2$Bi$_2$ is on the list.
+
+\paragraph{From 29,216 to 44.}
+29,216 materials have no DFT spillage anywhere. 3,063 of them are flagged by both models
+(predicted spillage $>0.5$ and $P>0.5$). Most of these are metals: the model never sees the
+band gap and 80\% of its training data are metals, so on its own it cannot tell a topological
+insulator from a metal. We therefore keep a small band gap, $0 < E_g \le 0.5$~eV, which leaves
+123, and then flag three kinds of prediction the model has no basis for:
+\begin{itemize}
+\item \textbf{No element with $Z\ge 50$.} SOC is too weak to invert bands. The model predicts
+about 2.7 for every pure-carbon structure, because the only pure carbon in its training data is
+a metal with spillage 2.0.
+\item \textbf{f-electron elements} (U, Ce, La, \dots). All 43 uranium compounds in the training
+data are metals with large spillage, so the model also marks insulating uranium oxides as
+topological.
+\item \textbf{Rarely seen elements}, present in fewer than 20 training materials.
+\end{itemize}
+44 candidates pass (\code{candidates_44.csv}). They are dominated by Bi, Te, Se, Pb and Sn
+compounds, which is where topological insulators are usually found.
+
+\paragraph{The gap window is too strict.} BaMg$_2$Bi$_2$ is not among the 44 for two reasons:
+it already has a DFT spillage, and its JARVIS gap (0.60~eV) is above the cutoff. Of the 118
+list materials with a known DFT spillage above 0.5 and a non-zero gap, 20 have a gap above
+0.5~eV, so the cutoff drops about one in six real cases. A 1~eV window gives 192 flagged
+materials, 97 of which contain a heavy element and no f-electrons.
+
+\section{Checks against known materials}
+\begin{center}\small
+\begin{tabular}{llll}
+\toprule
+material & our prediction & independent information & verdict\\
+\midrule
+Mg$_3$Bi$_2$ (mp-569018) & 1.31, $P=0.99$ & $\mathbb{Z}_2 = 1{;}000$ (Materials Cloud); ARPES \cite{mg3bi2} & correct\\
+BaNaBi (mp-31235) & 1.36, $P=0.87$ & $\mathbb{Z}_2 = 1{;}000$ (Materials Cloud) & correct\\
+PbBi$_2$Se$_4$ (mp-675543) & 1.24, $P=0.96$ & reported topological insulator \cite{pbbi2se4} & correct\\
+RbBi (mp-31105) & 1.64, $P=1.00$ & $\mathbb{Z}_2 = 0{;}000$ (Materials Cloud) & false positive\\
+Bi$_4$RuI$_2$ (mp-541771) & 1.47, $P=1.00$ & $\mathbb{Z}_2 = 0{;}000$ (Materials Cloud) & false positive\\
+\bottomrule
+\end{tabular}
+\end{center}
+The $\mathbb{Z}_2$ invariants were looked up by P.~Li in Materials Cloud \cite{mcloud} for the
+top ten candidates; six of the ten are not in that database. $1{;}000$ means a strong topological
+insulator, $0{;}000$ trivial. We checked that our Mg$_3$Bi$_2$ (P$\bar3$m1) and PbBi$_2$Se$_4$
+(layered R$\bar3$m) structures are the phases studied in those papers. Two hits and two false
+positives among four checkable top candidates is consistent with an AUC near 0.8: the list is
+enriched in topological materials, not a list of confirmed ones. The Topological Quantum
+Chemistry database \cite{tqc} would allow a larger check.
+
+\section{Comparison with the original OGCNN predictions}
+S.~Roonsai earlier ran OGCNN on the same 36,383 IDs. Both sets of predictions cover 36,379
+materials.
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+ & this work & original OGCNN\\
+\midrule
+mean predicted spillage & 0.40 & 0.26\\
+materials predicted above 0.5 & 10,132 & 5,586\\
+\quad of which in both & \multicolumn{2}{c}{3,708}\\
+negative predictions (unphysical) & 4,921 & 4,478\\
+agreement between the two & \multicolumn{2}{c}{Pearson $r$ = 0.49, Spearman $\rho$ = 0.51}\\
+MAE vs DFT, 710 materials in our test split & 0.403 & 0.382\\
+our 44 candidates also above 0.5 & 44 & 34\\
+BaMg$_2$Bi$_2$ (DFT 2.075) & 1.98 & 2.32\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.85\textwidth]{figures/both_models_vs_dft.png}
+\caption{Both models against DFT for the 7,163 list materials that have a JARVIS spillage. Most
+of these were in our training data, so the left panel is optimistic for this work.}
+\label{fig:both}
+\end{figure}
+
+Two cautions. On the 710 materials our model never trained on, the original predictions are
+slightly closer to DFT (0.38 vs 0.40), but we do not know which materials the original model
+was trained on, so this is not yet a fair comparison. On all 7,163 materials with a DFT
+spillage our MAE is 0.21 against 0.40, but that is mostly because our model trained on them
+(Figure~\ref{fig:both}). A fair comparison needs both models trained and tested on the same
+split. The two models agree on the broad picture (34 of our 44 candidates are also above 0.5 in
+the original predictions, including Mg$_3$Bi$_2$, BaNaBi and PbBi$_2$Se$_4$) but disagree on
+individual materials more than either disagrees with DFT, which says again that one prediction
+for one material should not be trusted on its own.
+
+\section{What is new here, and what is not}
+\begin{enumerate}
+\item \textbf{Automated structure collection.} Half of the 36,379 structures are downloaded
+through the Materials Project API and half are written from JARVIS, with no manual step.
+\item \textbf{Automated training set.} The 11,376 training structures and labels are built from
+JARVIS in seconds.
+\item \textbf{Two outputs plus the band gap.} OGCNN's code already supports a classification
+mode; we train and apply both modes and report the predicted spillage, the probability and
+the DFT band gap side by side for every material.
+\item \textbf{Flags.} Predictions outside what the model has seen (no heavy element, f-electron
+elements, rare elements, wrong gap range) are marked rather than reported as candidates.
+\item \textbf{Code changes} that make OGCNN run on current software and on Materials Project
+CIFs, and cut repeated feature computation (Section~5).
+\end{enumerate}
+What is not new: the network, its features and its hyperparameters are exactly those of
+Ref.~\cite{ogcnn}, and the accuracy is similar to CGCNN's on this target. The improvements so
+far are in the workflow around the model, not in the model.
+
+\section{Limitations and next steps}
+\begin{itemize}
+\item \textbf{The model does not know the band gap.} The gap is used only as a filter after
+prediction. Adding it as an input is straightforward: one extra number per crystal, joined to
+the crystal vector after pooling in \code{model.py}, read from an extra column of
+\code{id_prop.csv}. JARVIS (OptB88vdW) and Materials Project (PBE) gaps are computed
+differently, which has to be handled.
+\item \textbf{The model does not know about relativity.} The structure carries no information
+on SOC and the 92 atomic features barely separate heavy elements. The simplest fix is an extra
+column in \code{atom_init.json} with an atomic SOC strength; \code{main.py} adapts to the new
+length automatically. A fuller version splits the $p$, $d$, $f$ slots of the OFM into
+$j=\ell\pm\tfrac12$ subshells, the fully relativistic picture.
+\item \textbf{Negative predictions.} The regression output is unbounded; a non-negative output
+layer would remove about 4,900 unphysical values.
+\item \textbf{Gap window} should be widened to about 1~eV (Section~8).
+\item \textbf{Prediction ran on the CPU} because \code{predict_dir.py} does not move the model to
+the GPU; on the GPU it should take minutes.
+\item \textbf{DFT checks.} A few of the 44 candidates can be computed with the QE pipeline of
+Ref.~\cite{nguyen} to measure how often the short list is right.
+\end{itemize}
+
+\section{How to reproduce it}
+Everything runs in WSL (Ubuntu) on a laptop with an Intel i7-14650HX (24 threads), 32~GB RAM
+and an NVIDIA RTX 4060 Laptop GPU (8~GB).
+\begin{lstlisting}[language=bash]
+# environments: ogcnn (python 3.11, torch 2.6 + CUDA 12.4, pymatgen, jarvis-tools)
+#               mpapi  (mp-api, only for the download)
+source ~/miniforge3/bin/activate ogcnn
+git clone -b Orbital-Graph-Convolutional-Neural-Network \
+    https://github.com/RishikeshMagar/OGCNN && cd OGCNN
+git apply ogcnn_changes.diff
+# 1. training set from JARVIS (7 s) and features (7 min, 12 processes)
+python make_ogcnn_dataset.py --task regression --out ~/spillage_all
+python precompute_features.py ~/spillage_all 12
+# 2. train (about 1 h each); outputs go to the current folder
+mkdir run_reg && cd run_reg
+python ../main.py --task regression --epochs 100 -b 32 --train-ratio 0.8 \
+    --val-ratio 0.1 --test-ratio 0.1 ~/spillage_all > train.log
+# (same with --task classification and id_prop_classification.csv)
+# 3. structures for the list: JARVIS half, then the MP half (needs ~/.mp_api_key)
+python build_mp_set.py
+conda activate mpapi && python download_mp.py && conda activate ogcnn
+# 4. features, predictions, flags
+python precompute_features.py mp_pred/cifs_mp 12
+python predict_dir.py run_reg/model_best.pth.tar mp_pred/cifs_mp pred_regression_mp.csv
+python merge_preds.py && python candidates.py
+\end{lstlisting}
+
+\section*{Glossary}
+\begin{description}[style=nextline,leftmargin=1.5em,font=\normalfont\bfseries]
+\item[Spillage $\eta$] How much the filled electronic states change when SOC is switched on,
+maximised over the Brillouin zone. Above about 0.5 suggests a band inversion.
+\item[Graph neural network] A network that treats a crystal as atoms (nodes) linked to their
+neighbours (edges) and repeatedly mixes each atom's description with its neighbours'.
+\item[OGCNN / CGCNN] Orbital / Crystal Graph Convolutional Neural Network. OGCNN adds the
+orbital field matrix to CGCNN.
+\item[One-hot encoding] Writing a value as a row of boxes, all 0 except a 1 in the box (bin) the
+value falls into.
+\item[Feature] A number describing an atom, a bond or a crystal that the network reads.
+\item[Epoch] One pass of the network over all training materials.
+\item[Training / validation / test set] Materials used to fit the network / to choose the best
+epoch / only to measure the final error.
+\item[MAE] Mean absolute error: the average size of the difference between prediction and DFT.
+\item[MAD] Mean absolute deviation: the MAE of always predicting the average. A model must beat
+it to be useful.
+\item[ROC AUC] Area under the curve of caught positives against false alarms; 0.5 is guessing,
+1.0 is perfect.
+\item[False positive] A material the model calls topological that is not.
+\item[$\mathbb{Z}_2$ invariant] Four numbers $(\nu_0;\nu_1\nu_2\nu_3)$ classifying a 3D insulator;
+$\nu_0=1$ means a strong topological insulator.
+\item[API key] A personal password-like code that lets a program download data from a service.
+\end{description}
+
+\section*{Acknowledgements}
+We thank S.~Roonsai for the original OGCNN predictions, P.~C.~H.~Li for the Materials Cloud
+checks and for guidance, and D.~Q.~Nguyen for the QE spillage pipeline. JARVIS-DFT and the
+Materials Project provided the data; the OGCNN code is by Karamad \emph{et al.}
+Scripts and parts of this text were drafted with the help of an AI assistant (Claude,
+Anthropic) and checked by the author.
+
+\begin{thebibliography}{99}\small
+\bibitem{spillage} J.~Liu and D.~Vanderbilt, Phys.\ Rev.\ B \textbf{90}, 125133 (2014).
+\bibitem{choudhary2019} K.~Choudhary, K.~F.~Garrity, and F.~Tavazza, Sci.\ Rep.\ \textbf{9}, 8534 (2019).
+\bibitem{choudhary2021} K.~Choudhary, K.~F.~Garrity, N.~J.~Ghimire, N.~Anand, and F.~Tavazza, Phys.\ Rev.\ B \textbf{103}, 155131 (2021).
+\bibitem{ogcnn} M.~Karamad, R.~Magar, Y.~Shi, S.~Siahrostami, I.~D.~Gates, and A.~Barati Farimani, Phys.\ Rev.\ Materials \textbf{4}, 093801 (2020).
+\bibitem{cgcnn} T.~Xie and J.~C.~Grossman, Phys.\ Rev.\ Lett.\ \textbf{120}, 145301 (2018).
+\bibitem{ofm} T.~L.~Pham \emph{et al.}, Sci.\ Technol.\ Adv.\ Mater.\ \textbf{18}, 756 (2017).
+\bibitem{alignn} K.~Choudhary and B.~DeCost, npj Comput.\ Mater.\ \textbf{7}, 185 (2021).
+\bibitem{jarvis} K.~Choudhary \emph{et al.}, npj Comput.\ Mater.\ \textbf{6}, 173 (2020).
+\bibitem{mp} A.~Jain \emph{et al.}, APL Mater.\ \textbf{1}, 011002 (2013).
+\bibitem{nguyen} D.~Q.~Nguyen, \emph{From a Crystal to a Number: How We Compute the DFT Spin--Orbit Spillage with Quantum ESPRESSO}, note (2026); arXiv:2609.04517.
+\bibitem{mg3bi2} T.-R.~Chang \emph{et al.}, Adv.\ Sci.\ \textbf{6}, 1800897 (2019).
+\bibitem{pbbi2se4} Sci.\ Rep.\ \textbf{10} (2020), doi:10.1038/s41598-020-64742-6.
+\bibitem{mcloud} L.~Talirz \emph{et al.}, Sci.\ Data \textbf{7}, 299 (2020).
+\bibitem{tqc} B.~Bradlyn \emph{et al.}, Nature \textbf{547}, 298 (2017); M.~G.~Vergniory \emph{et al.}, Nature \textbf{566}, 480 (2019).
+\end{thebibliography}
+\end{document}

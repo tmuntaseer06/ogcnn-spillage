@@ -1,0 +1,26 @@
+arXiv metadata form - copy/paste values
+=====================================
+
+Title:
+From 36,383 Structures to a Short List: How We Predict the Spin-Orbit Spillage with OGCNN
+
+Authors (comma-separated, as arXiv wants):
+Tanveer Muntaseer, Paul C. H. Li
+
+Abstract (plain text - arXiv does NOT render \cite, and $...$ is optional):
+Computing the spin-orbit spillage of one material with DFT takes two self-consistent calculations and a post-processing step; on a laptop this was about 20 minutes for BaMg2Bi2. That is fine for one material and impossible for tens of thousands. This note explains how we trained the Orbital Graph Convolutional Neural Network (OGCNN) to predict the spillage directly from a crystal structure, and then used it on a list of 36,383 Materials Project structures. The training data are the 11,376 materials in JARVIS-DFT that have a published spillage. On 1,139 materials the model never saw, the regression error (MAE) is 0.41 and the classifier's ROC AUC is 0.79, close to published graph networks on the same target. BaMg2Bi2, held out of training completely, is predicted at 1.98 against 2.075 from DFT. We built the 36,383 input structures automatically (half from JARVIS, half through the Materials Project API), output a predicted spillage, a probability and the DFT band gap for each, flagged predictions that the model cannot be trusted on, and arrived at 44 candidates. We compare the predictions with an earlier OGCNN run on the same list and found consistency in 77% (34/44) of the candidates.
+
+Comments:
+12 pages, 4 figures
+
+Primary category:
+cond-mat.mtrl-sci  (Condensed Matter -> Materials Science)
+
+Cross-list (optional):
+cs.LG  (Machine Learning)
+
+License:
+Creative Commons Attribution (CC BY 4.0)
+
+Keywords (arXiv has no keyword field; these were for preprints.org):
+spin-orbit coupling; topological insulators; convolutional neural network; regression; classification

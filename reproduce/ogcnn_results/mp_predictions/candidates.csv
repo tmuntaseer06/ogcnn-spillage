@@ -1,0 +1,124 @@
+mp_id,jid,formula,gap_eV,pred_spillage,prob,flags,trust
+mp-989590,JVASP-38127,Ca6Sn2NF,0.147,1.705,0.590,,ok
+mp-31105,JVASP-98226,RbBi,0.413,1.641,1.000,,ok
+mp-677596,,Sn(BiTe2)2,0.150,1.613,1.000,,ok
+mp-31104,JVASP-98225,KBi,0.472,1.567,0.998,,ok
+mp-580161,,Na3InBi2,0.069,1.531,0.982,,ok
+mp-541771,,Bi4RuI2,0.449,1.472,0.998,,ok
+mp-582108,,Sr21(Cd2Bi9)2,0.178,1.454,0.985,,ok
+mp-31235,,BaNaBi,0.236,1.362,0.872,,ok
+mp-556433,,Rb5Tl3O,0.021,1.318,0.890,,ok
+mp-569018,JVASP-86799,Mg3Bi2,0.007,1.305,0.993,,ok
+mp-680539,,K11(In2Bi3)3,0.031,1.298,0.982,,ok
+mp-29619,JVASP-18533,Sr2Bi,0.013,1.273,0.784,,ok
+mp-570008,JVASP-22653,Sr3BiN,0.307,1.262,0.649,,ok
+mp-28397,,Sr4Bi6Se13,0.489,1.249,0.893,,ok
+mp-675543,JVASP-29967,Bi2PbSe4,0.444,1.244,0.956,,ok
+mp-29387,,K5SnBi3,0.003,1.224,0.872,,ok
+mp-5142,JVASP-97393,Sn3Te3Ir2,0.323,1.210,0.958,,ok
+mp-21659,,Hf3(NbGe2)2,0.045,1.196,0.652,,ok
+mp-568664,JVASP-86740,CaAgBi,0.029,1.172,0.861,,ok
+mp-31149,,Ca3BiN,0.369,1.127,0.740,,ok
+mp-568329,,K3Na2SnBi3,0.003,1.119,0.933,,ok
+mp-505341,JVASP-27417,Ni2W3N,0.023,1.096,1.000,,ok
+mp-541844,,Ge5Ir4,0.128,1.072,0.931,,ok
+mp-28509,,Ta4SiTe4,0.029,1.065,0.967,,ok
+mp-8601,JVASP-87078,Te4Mo3,0.008,0.947,0.849,,ok
+mp-680463,,Rb4Pb9,0.311,0.927,0.998,,ok
+mp-21525,,RbPb,0.405,0.925,0.856,,ok
+mp-568595,,Re4Si7,0.007,0.904,0.928,,ok
+mp-675977,,AgBiS2,0.317,0.881,0.699,,ok
+mp-28476,,SrBiSe3,0.497,0.817,0.662,,ok
+mp-680443,,K4Pb9,0.283,0.782,0.987,,ok
+mp-644875,,Ba2(InAs)5,0.046,0.766,0.557,,ok
+mp-28864,,Y6IrI10,0.072,0.744,0.654,,ok
+mp-1361,,IrSe2,0.052,0.663,0.529,,ok
+mp-18995,JVASP-23190,Ba2FeMoO6,0.307,0.660,0.645,,ok
+mp-540922,,CrTe3,0.188,0.655,0.545,,ok
+mp-675119,,Os(OF)2,0.177,0.653,0.770,,ok
+mp-961646,JVASP-78741,TiTeOs,0.416,0.639,0.841,,ok
+mp-676645,,Ga2(Hg4Te5)3,0.001,0.638,0.904,,ok
+mp-13542,,ZrGeTe4,0.376,0.614,0.568,,ok
+mp-541449,JVASP-12013,CrGeTe3,0.303,0.584,0.578,,ok
+mp-541487,JVASP-29338,TlPt2Se3,0.399,0.582,0.620,,ok
+mp-989522,,Mg6Bi2PN,0.226,0.578,0.840,,ok
+mp-690112,,H(WO3)2,0.490,0.556,0.534,,ok
+mp-569416,,C,0.106,2.790,0.770,no heavy element,low
+mp-606949,JVASP-85394,C,0.036,2.682,0.744,no heavy element,low
+mp-990424,JVASP-30499,C,0.001,2.681,0.744,no heavy element,low
+mp-997182,JVASP-30517,C,0.272,2.681,0.744,no heavy element,low
+mp-937760,JVASP-30458,C,0.134,2.655,0.734,no heavy element,low
+mp-1019564,JVASP-35129,Ca6Ge2O,0.302,2.628,0.736,no heavy element,low
+mp-20811,,UCoSi,0.001,2.310,0.999,f-electron U,low
+mp-776147,,Li2TiFe3O8,0.004,2.297,0.510,no heavy element,low
+mp-615420,JVASP-85460,U3CuO10,0.401,2.289,0.549,f-electron U,low
+mp-11649,,Ca3SiO,0.187,2.202,0.753,no heavy element,low
+mp-17193,,Ca3GeO,0.140,1.965,0.772,no heavy element,low
+mp-23278,,NpCl3,0.047,1.666,0.955,f-electron Np; rarely seen Np(13),low
+mp-583034,JVASP-97900,Ba2U2O7,0.468,1.616,0.596,f-electron U,low
+mp-760476,,LiU3O8,0.132,1.595,0.780,f-electron U,low
+mp-561017,,Cs8Tl8O,0.206,1.568,0.996,rarely seen Cs(1),low
+mp-606,JVASP-20319,U3As4,0.042,1.514,0.993,f-electron U,low
+mp-76,JVASP-21208,Sr,0.079,1.499,0.599,no heavy element,low
+mp-586092,,Li3Fe5O8,0.283,1.440,0.571,no heavy element,low
+mp-540822,,Cs3Zr2I9,0.396,1.378,0.516,rarely seen Cs(1),low
+mp-672338,,Cs(Bi2Te3)2,0.358,1.374,0.999,rarely seen Cs(1),low
+mp-676517,,La3U2O10,0.211,1.348,0.512,f-electron La/U,low
+mp-308,JVASP-20297,U3O8,0.042,1.317,0.828,f-electron U,low
+mp-673814,,La3U2O10,0.132,1.301,0.531,f-electron La/U,low
+mp-555268,,K2Sm2IrO7,0.276,1.270,0.636,f-electron Sm,low
+mp-551675,JVASP-26391,Li3UO4,0.422,1.266,0.687,f-electron U,low
+mp-865322,JVASP-41478,UTlO3,0.439,1.240,0.825,f-electron U,low
+mp-18299,,UF3,0.216,1.232,0.576,f-electron U,low
+mp-771647,,La2Pt2O7,0.439,1.219,0.574,f-electron La,low
+mp-31354,,Pr3OsO7,0.124,1.176,0.583,f-electron Pr,low
+mp-20882,,CeBO3,0.059,1.162,0.544,f-electron Ce,low
+mp-1013532,JVASP-36451,Sr3AsP,0.011,1.158,0.540,no heavy element,low
+mp-762692,,Li5Fe11O16,0.364,1.136,0.637,no heavy element,low
+mp-27536,JVASP-8658,UBrO2,0.075,1.134,0.612,f-electron U,low
+mp-570850,,LiCa2InGe2,0.004,1.112,0.650,no heavy element,low
+mp-20288,,CeCO3F,0.080,1.069,0.530,f-electron Ce,low
+mp-756106,JVASP-50373,TbCeO4,0.214,1.031,0.662,f-electron Tb/Ce,low
+mp-630851,,Cs3NaPb4,0.476,1.030,0.993,rarely seen Cs(1),low
+mp-755074,JVASP-50030,CeOF,0.011,0.983,0.873,f-electron Ce,low
+mp-540856,,Tm8Ga3Co,0.003,0.956,0.740,f-electron Tm,low
+mp-12449,,LiPr2OsO6,0.406,0.907,0.618,f-electron Pr,low
+mp-567858,,Dy12C6I17,0.024,0.879,0.631,f-electron Dy,low
+mp-37693,,Nd2EuS4,0.399,0.863,0.531,f-electron Nd/Eu; rarely seen Eu(0),low
+mp-23108,,Cs2NaUCl6,0.496,0.848,0.907,f-electron U; rarely seen Cs(1),low
+mp-989632,,LaOsN3,0.018,0.827,0.704,f-electron La,low
+mp-29806,JVASP-8692,Cs2PdI6,0.137,0.824,0.533,rarely seen Cs(1),low
+mp-12448,,LiSm2OsO6,0.396,0.798,0.694,f-electron Sm,low
+mp-1049,JVASP-9073,SrAs,0.055,0.794,0.504,no heavy element,low
+mp-561672,,Cs4IrO4,0.365,0.784,0.777,rarely seen Cs(1),low
+mp-677105,,Cu2GeSe3,0.017,0.777,0.847,no heavy element,low
+mp-4840,JVASP-8071,GaCuSe2,0.087,0.764,0.891,no heavy element,low
+mp-12450,,LiNd2OsO6,0.407,0.757,0.674,f-electron Nd,low
+mp-645425,,Pr7C3I10,0.012,0.753,0.518,f-electron Pr,low
+mp-1013552,JVASP-36469,Sr3P2,0.191,0.724,0.680,no heavy element,low
+mp-770651,,Li10Fe9CoO20,0.229,0.721,0.514,no heavy element,low
+mp-40356,,BaLaMnMoO6,0.382,0.701,0.570,f-electron La,low
+mp-647426,,Cs2NpBr6,0.091,0.690,0.580,f-electron Np; rarely seen Cs(1) Np(13),low
+mp-17364,,Th(PRu)2,0.136,0.688,0.606,f-electron Th,low
+mp-5473,JVASP-21060,CaMgSi,0.022,0.685,0.594,no heavy element,low
+mp-5920,JVASP-8105,LiAlGe,0.179,0.682,0.636,no heavy element,low
+mp-541482,,BaCeC2O6F,0.198,0.681,0.559,f-electron Ce,low
+mp-635413,,Cs3Bi,0.179,0.658,0.963,rarely seen Cs(1),low
+mp-676306,,Dy7(CuTe4)3,0.323,0.658,0.873,f-electron Dy,low
+mp-29824,,La3RuI3,0.013,0.658,0.616,f-electron La,low
+mp-33975,,CuAsSe2,0.300,0.633,0.756,no heavy element,low
+mp-23546,,Na2UI6,0.382,0.606,0.744,f-electron U,low
+mp-978534,JVASP-1073,SiGe,0.403,0.602,0.885,no heavy element,low
+mp-571323,,La12C6I17,0.048,0.595,0.618,f-electron La,low
+mp-685943,,Er7(CuTe4)3,0.381,0.587,0.848,f-electron Er,low
+mp-29394,,Gd2CCl2,0.486,0.582,0.686,f-electron Gd; rarely seen Gd(0),low
+mp-3161,JVASP-1435,LiAlSi,0.231,0.574,0.547,no heavy element,low
+mp-988945,JVASP-38024,AlAs,0.379,0.558,0.689,no heavy element,low
+mp-771055,,EuZrO3,0.388,0.554,0.621,f-electron Eu; rarely seen Eu(0),low
+mp-545735,JVASP-91417,Ba2NdRuO6,0.109,0.549,0.545,f-electron Nd,low
+mp-640885,,Er(CuTe)3,0.384,0.543,0.508,f-electron Er,low
+mp-568591,,La3CI5,0.192,0.535,0.623,f-electron La,low
+mp-12729,JVASP-11004,Ba2TmRuO6,0.070,0.533,0.699,f-electron Tm,low
+mp-2534,JVASP-1174,GaAs,0.085,0.520,0.580,no heavy element,low
+mp-8883,JVASP-8185,GaAs,0.098,0.510,0.553,no heavy element,low
+mp-12912,JVASP-11066,Ba2PrRuO6,0.104,0.508,0.501,f-electron Pr,low

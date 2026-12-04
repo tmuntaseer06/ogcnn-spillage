@@ -1,0 +1,30 @@
+# Large, regenerable QE output (35 MB wavefunction file)
+SOC_save_share/wfc1.hdf5
+*.hdf5
+
+# Other people's papers (cite them; don't redistribute)
+OGCNN complete.pdf
+qe_spillage_pipeline.pdf
+
+# Third-party pseudopotentials: reproduce/get_pseudos.sh downloads them
+*.upf
+
+# Personal correspondence
+**/email_draft*.md
+**/email_reply*.md
+
+# Duplicates and build/upload bundles
+writeup/ogcnn_spillage_writeup (1).pdf
+writeup/code.zip
+writeup/arxiv_upload.zip
+*.aux
+*.log
+!reproduce/ogcnn_results/**/train.log
+*.out.bak
+*.synctex.gz
+__pycache__/
+*.pyc
+
+# Secrets: never commit an API key
+.mp_api_key
+.env

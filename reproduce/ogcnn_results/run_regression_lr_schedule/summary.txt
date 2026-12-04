@@ -1,0 +1,10 @@
+run: /home/bread_boii/qe/ogcnn/run_reg_lr  task: regression  test set size: 1139
+epochs run: 100   best validation MAE: 0.3670 (epoch 7)
+test MAE  = 0.3908
+test MAD baseline (predict the mean) = 0.4981   MAD/MAE = 1.27
+test RMSE = 0.5835
+R2 = 0.184   Pearson r = 0.500   Spearman rho = 0.577
+ALIGNN paper reference MAEs on this target: MAD 0.52, CFID 0.39, CGCNN 0.40, ALIGNN 0.35
+--- using the regression output as a classifier at spillage > 0.5 ---
+ROC AUC = 0.774   accuracy = 0.716   precision = 0.656   recall = 0.622
+confusion [[TN FP][FN TP]] = [[529, 150], [174, 286]]   positives in test: 460/1139
